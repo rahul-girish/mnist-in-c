@@ -3,8 +3,14 @@
 
 #include <stddef.h>
 
+typedef enum {
+    TENSOR_FLOAT32,
+    TENSOR_UINT8,
+    TENSOR_UINT32
+} tensor_dtype;
+
 /**
- *  struct tensor_xxx
+ *  struct tensor
  *  
  *  Contains an n-dimensional array and all its attributes.
  *  
@@ -12,14 +18,16 @@
  *  @shape - a pointer to an array containing the sizes of each dimension.
  *  @ndim - the number of dimensions.
  *  @size - the total number of elements in the tensor.
+ *  @dtype - the data type of the tensor.
  */
 
-typedef struct tensor_float {
-    float* data;
+typedef struct tensor {
+    void* data;
     size_t* shape;
     size_t ndim;
     size_t size;
-} tensor_float;
+    tensor_dtype dtype;
+} tensor;
 
 /**
  *  tensor_numel()
@@ -32,7 +40,7 @@ typedef struct tensor_float {
 size_t tensor_numel(const size_t* shape, size_t ndim);
 
 /**
- *  tensor_xxx_create()
+ *  tensor_create()
  *  
  *  allocates the required memory for a tensor and returns a pointer to it.
  *  returns NULL in case memory allocation fails.
@@ -40,28 +48,36 @@ size_t tensor_numel(const size_t* shape, size_t ndim);
  *  @shape - the shape of the tensor.
  *  @ndim - the number of dimensions of the tensor.
  */
-tensor_float* tensor_float_create(const size_t* shape, size_t ndim);
+tensor* tensor_create(const size_t* shape, size_t ndim, tensor_dtype dtype);
 
 /**
- *  tensor_xxx_free()
+ *  tensor_free()
  *
  *  frees all memory associated with the tensor.
  *  sets @t to NULL if successful.
  */
-void tensor_float_free(tensor_float *t);
+void tensor_free(tensor *t);
 
 /**
- *  tensor_xxx_fill
+ *  tensor_fill()
  *
  *  set all elements of tensor @t to @val.
  */
-void tensor_float_fill(tensor_float *t, float val);
+void tensor_fill(tensor *t, const void* val);
 
 /**
- *  tensor_xxx_print
+ *  tensor_info()
+ *
+ *  print information about tensor @t to stdout.
+ */
+void tensor_info(const tensor* t);
+
+/**
+ *  tensor_print()
  *  
  *  print tensor @t to stdout.
  */
-void tensor_float_print(const tensor_float *t);
+void tensor_print(const tensor *t);
+
 
 #endif  // TENSOR_H

@@ -3,6 +3,26 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdint.h>
+#include <inttypes.h>
+
+#include "print_dtypes.h"
+
+size_t tensor_dtype_size(tensor_dtype dtype)
+{
+    switch(dtype) 
+    {
+        case TENSOR_FLOAT32: 
+            return sizeof(float);
+        case TENSOR_UINT32:  
+            return sizeof(uint32_t);
+        case TENSOR_UINT8:   
+            return sizeof(uint8_t);
+        default:
+            fprintf(stderr, "fatal: undefined dtype\n");
+            abort();
+    }
+}
 
 size_t tensor_numel(const size_t* shape, size_t ndim)
 {
@@ -31,14 +51,17 @@ size_t tensor_numel(const size_t* shape, size_t ndim)
     return result;
 }
 
-tensor_float* tensor_float_create(const size_t* shape, size_t ndim)
+tensor* tensor_create(const size_t* shape, size_t ndim, tensor_dtype dtype)
 {
-    tensor_float* t = NULL;
-    float* data = NULL;
+    tensor* t = NULL;
+    void* data = NULL;
     size_t* shape_ = NULL;
     size_t size = tensor_numel(shape, ndim);
+    size_t dtype_size;
 
-    t = malloc(sizeof(tensor_float));
+    dtype_size = tensor_dtype_size(dtype);
+
+    t = malloc(sizeof(tensor));
     if(t == NULL)
         goto fail;
 
@@ -53,7 +76,7 @@ tensor_float* tensor_float_create(const size_t* shape, size_t ndim)
 
     if(size > 0)
     {
-        data = (float*) calloc(size, sizeof(float));
+        data = (size_t*) calloc(size, dtype_size);
         if(data == NULL)
             goto fail;
     }
@@ -61,7 +84,8 @@ tensor_float* tensor_float_create(const size_t* shape, size_t ndim)
     t->data = data;
     t->shape = shape_;
     t->ndim = ndim;
-    t->size = size;    
+    t->size = size;
+    t->dtype = dtype;
 
     return t;
 
@@ -72,7 +96,7 @@ fail:
     return NULL;
 }
 
-void tensor_float_free(tensor_float *t)
+void tensor_free(tensor *t)
 {
     if(t == NULL)
         return;
@@ -84,18 +108,51 @@ void tensor_float_free(tensor_float *t)
     }
 }
 
-void tensor_float_fill(tensor_float *t, float val)
+void tensor_fill(tensor *t, const void* val)
 {
-    for(size_t i = 0; i < t->size; i++)
+    if (t == NULL || val == NULL)
+        return;
+
+    switch(t->dtype)
     {
-        t->data[i] = val;
+        case TENSOR_FLOAT32: 
+        {
+            float val_ = *(const float*) val;
+
+            for(size_t i = 0; i < t->size; i++)
+                ((float*)t->data)[i] = val_;
+
+            break;
+        }
+        case TENSOR_UINT32:
+        {
+            uint32_t val_ = *(const uint32_t*) val;
+            
+            for(size_t i = 0; i < t->size; i++)
+                ((uint32_t*)t->data)[i] = val_;
+
+            break;
+        }
+        case TENSOR_UINT8:
+        {
+            uint8_t val_ = *(const uint8_t*) val;
+            
+            for(size_t i = 0; i < t->size; i++)
+                ((uint8_t*)t->data)[i] = val_;
+
+            break;
+        }
+        default:
+            fprintf(stderr, "fatal: undefined dtype\n");
+            abort();
     }
 }
 
-static void print_rec(const tensor_float* t, size_t dim, size_t offset)
+
+static void print_rec(const tensor* t, size_t dim, size_t offset, void (*print_dtype)(const void*, size_t))
 {
     if (dim == t->ndim) {
-        printf("%.4f", t->data[offset]);
+        print_dtype(t->data, offset);
         return;
     }
 
@@ -110,13 +167,13 @@ static void print_rec(const tensor_float* t, size_t dim, size_t offset)
         if(i > 0)
             printf(", ");
 
-        print_rec(t, dim + 1, offset + i * stride);
+        print_rec(t, dim + 1, offset + i * stride, print_dtype);
     }
 
     printf("}");
 }
 
-void tensor_float_print(const tensor_float* t)
+void tensor_print(const tensor* t)
 {
     if (t == NULL)
     {
@@ -124,6 +181,56 @@ void tensor_float_print(const tensor_float* t)
         return;
     }
 
-    print_rec(t, 0, 0);
+    switch(t->dtype)
+    {
+        case TENSOR_FLOAT32:
+            print_rec(t, 0, 0, print_float32);
+            break;
+        case TENSOR_UINT32:
+            print_rec(t, 0, 0, print_uint32);
+            break;
+        case TENSOR_UINT8:
+            print_rec(t, 0, 0, print_uint8);
+            break;
+        default:
+            fprintf(stderr, "fatal: undefined dtype\n");
+            abort();
+    }
+
     printf("\n");
+}
+
+void tensor_info(const tensor* t)
+{
+    if(t == NULL)
+    {
+        printf("NULL\n")
+        return;
+    }
+    printf("Shape: {");
+    for(size_t i = 0; i < t->ndim; i++)
+    {
+        printf("%zu", t->shape[i]);
+        if(i != t->ndim - 1)
+            printf(", ");
+    }
+    printf("}\n");
+
+    printf("ndim: %zu\n", t->ndim);
+    printf("dtype: ");
+
+    switch(t->dtype)
+    {
+        case TENSOR_FLOAT32:
+            printf("float32\n");
+            break;
+        case TENSOR_UINT32:
+            printf("uint32\n");
+            break;
+        case TENSOR_UINT8:
+            printf("uint8\n");
+            break;
+        default:
+            printf("undefined\n");
+    }
 }
