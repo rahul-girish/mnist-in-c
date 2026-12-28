@@ -148,6 +148,70 @@ void tensor_fill(tensor *t, const void* val)
     }
 }
 
+int tensor_reshape(tensor* t, const size_t* shape, size_t ndim)
+{
+    if(t == NULL)
+        return 0;
+
+    if(ndim > 0 && shape == NULL)
+        return 0;
+
+    if(tensor_numel(shape, ndim) != t->size)
+        return 0;
+
+    size_t* shape_ = NULL;
+    if(ndim > 0)
+    {
+        shape_ = (size_t*) malloc(ndim * sizeof(size_t));
+        if(shape_ == NULL)
+        {
+            fprintf(stderr, "error: malloc returned NULL\n");
+            return 0;
+        }
+
+        memcpy(shape_, shape, ndim * sizeof(size_t));
+    }
+
+    free(t->shape);
+    t->shape = shape_;
+    t->ndim = ndim;
+
+    return 1;
+}
+
+tensor* tensor_to_float32(tensor *t)
+{
+    if(t == NULL)
+        return NULL;
+
+    tensor* t_ = tensor_create(t->shape, t->ndim, TENSOR_FLOAT32);
+    if(t_ == NULL)
+    {
+        fprintf(stderr, "error: tensor_create failed\n");
+        return NULL;
+    }
+
+    switch(t->dtype)
+    {
+        case TENSOR_FLOAT32:
+            memcpy(t_->data, t->data, t->size);
+            break;
+        case TENSOR_UINT8:
+            for(size_t i = 0; i < t->size; i++)
+                ((float*)t_->data)[i] = (float) ((uint8_t*)t->data)[i];
+            break;
+        case TENSOR_UINT32:
+            for(size_t i = 0; i < t->size; i++)
+                ((float*)t_->data)[i] = (float) ((uint32_t*)t->data)[i];
+            break;
+        default:
+            fprintf(stderr, "fatal: undefined datatype\n");
+            free(t_);
+            abort();
+    }
+
+    return t_;
+}
 
 static void print_rec(const tensor* t, size_t dim, size_t offset, void (*print_dtype)(const void*, size_t))
 {

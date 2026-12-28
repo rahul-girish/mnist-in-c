@@ -72,6 +72,23 @@ void tensor_free(tensor *t);
 void tensor_fill(tensor *t, const void* val);
 
 /**
+ *  tensor_reshape()
+ *  
+ *  change the shape of tensor @t.
+ *  only works if the old and new shapes have the same number of elements.
+ *  
+ *  returns 1 if succeeded and 0 if failed.
+ */
+int tensor_reshape(tensor* t, const size_t* new_shape, size_t new_ndim);
+
+/**
+ *  tensor_to_float32()
+ *
+ *  return a copy of @t with dtype TENSOR_FLOAT32. 
+ */
+tensor* tensor_to_float32(tensor *t);
+
+/**
  *  tensor_info()
  *
  *  print information about tensor @t to stdout.
