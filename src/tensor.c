@@ -204,7 +204,7 @@ void tensor_info(const tensor* t)
 {
     if(t == NULL)
     {
-        printf("NULL\n")
+        printf("NULL\n");
         return;
     }
     printf("Shape: {");

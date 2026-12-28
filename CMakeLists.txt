@@ -33,14 +33,31 @@ target_include_directories(print_dtypes
         include
 )
 
+add_library(mnist
+    src/mnist.c
+)
+
+target_compile_features(mnist PUBLIC c_std_99)
+
+target_include_directories(mnist
+    PUBLIC
+        include
+)
+
 target_link_libraries(main
     PRIVATE
         tensor
+        mnist
 )
 
 target_link_libraries(tensor
     PRIVATE
         print_dtypes
+)
+
+target_link_libraries(mnist
+    PRIVATE
+        tensor
 )
 
 foreach(target tensor print_dtypes main)

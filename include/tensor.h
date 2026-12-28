@@ -20,7 +20,6 @@ typedef enum {
  *  @size - the total number of elements in the tensor.
  *  @dtype - the data type of the tensor.
  */
-
 typedef struct tensor {
     void* data;
     size_t* shape;
@@ -28,6 +27,13 @@ typedef struct tensor {
     size_t size;
     tensor_dtype dtype;
 } tensor;
+
+/**
+ *  tensor_dtype_size()
+ *  
+ *  returns the size of tensor_dtype @dtype.
+ */
+size_t tensor_dtype_size(tensor_dtype dtype);
 
 /**
  *  tensor_numel()
