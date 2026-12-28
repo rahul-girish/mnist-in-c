@@ -20,8 +20,12 @@ int main(int argc, char** argv)
 	tensor* t1 = tensor_to_float32(t);
 	tensor_info(t1);
 
+	tensor* t2 = tensor_div_scalar(t1, &(float){255.0f});
+	tensor_info(t2);
+
 	tensor_free(t);
 	tensor_free(t1);
+	tensor_free(t2);
 
 	return 0;
 }

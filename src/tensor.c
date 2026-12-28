@@ -67,7 +67,7 @@ tensor* tensor_create(const size_t* shape, size_t ndim, tensor_dtype dtype)
 
     if(ndim > 0)
     {
-        shape_ = (size_t*) calloc(ndim, sizeof(size_t));
+        shape_ = (size_t*) malloc(ndim * sizeof(size_t));
         if(shape_ == NULL)
             goto fail;
         
@@ -76,7 +76,7 @@ tensor* tensor_create(const size_t* shape, size_t ndim, tensor_dtype dtype)
 
     if(size > 0)
     {
-        data = (size_t*) calloc(size, dtype_size);
+        data = (size_t*) malloc(size * dtype_size);
         if(data == NULL)
             goto fail;
     }
@@ -179,7 +179,7 @@ int tensor_reshape(tensor* t, const size_t* shape, size_t ndim)
     return 1;
 }
 
-tensor* tensor_to_float32(tensor *t)
+tensor* tensor_to_float32(const tensor *t)
 {
     if(t == NULL)
         return NULL;
@@ -194,7 +194,7 @@ tensor* tensor_to_float32(tensor *t)
     switch(t->dtype)
     {
         case TENSOR_FLOAT32:
-            memcpy(t_->data, t->data, t->size);
+            memcpy(t_->data, t->data, t->size * tensor_dtype_size(TENSOR_FLOAT32));
             break;
         case TENSOR_UINT8:
             for(size_t i = 0; i < t->size; i++)
@@ -206,16 +206,416 @@ tensor* tensor_to_float32(tensor *t)
             break;
         default:
             fprintf(stderr, "fatal: undefined datatype\n");
-            free(t_);
+            tensor_free(t_);
             abort();
     }
 
     return t_;
 }
 
+int tensor_compare_shape(const tensor* a, const tensor* b)
+{
+    if(a == NULL || b == NULL)
+        return 0;
+
+    if(a->ndim != b->ndim)
+        return 0;
+
+    for(size_t i = 0; i < a->ndim; i++)
+    {
+        if(a->shape[i] != b->shape[i])
+        return 0;
+    }
+
+    return 1;
+}
+
+tensor* tensor_add(const tensor* a, const tensor* b)
+{
+    if(a == NULL || b == NULL)
+        return NULL;
+
+    if(a->dtype != b->dtype)
+    {
+        fprintf(stderr, "error: dtype mismatch\n");
+        return NULL;
+    }
+
+    if(!tensor_compare_shape(a, b))
+    {
+        fprintf(stderr, "error: shape mismatch\n");
+        return NULL;
+    }
+
+    tensor* c = tensor_create(a->shape, a->ndim, a->dtype);
+    if(c == NULL)
+    {
+        fprintf(stderr, "error: tensor_create returned NULL\n");
+        goto fail;
+    }
+
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((float*)c->data)[i] = ((float*)a->data)[i] + ((float*)b->data)[i];
+            }
+            break;
+        case TENSOR_UINT8:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint8_t*)c->data)[i] = ((uint8_t*)a->data)[i] + ((uint8_t*)b->data)[i];
+            }
+            break;
+        case TENSOR_UINT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint32_t*)c->data)[i] = ((uint32_t*)a->data)[i] + ((uint32_t*)b->data)[i];
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            tensor_free(c);
+            return NULL;
+    }
+
+    return c;
+    
+    fail:
+        tensor_free(c);
+        return NULL;
+}
+
+tensor* tensor_sub(const tensor* a, const tensor* b)
+{
+    if(a == NULL || b == NULL)
+        return NULL;
+
+    if(a->dtype != b->dtype)
+    {
+        fprintf(stderr, "error: dtype mismatch\n");
+        return NULL;
+    }
+
+    if(!tensor_compare_shape(a, b))
+    {
+        fprintf(stderr, "error: shape mismatch\n");
+        return NULL;
+    }
+
+    tensor* c = tensor_create(a->shape, a->ndim, a->dtype);
+    if(c == NULL)
+    {
+        fprintf(stderr, "error: tensor_create returned NULL\n");
+        goto fail;
+    }
+
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((float*)c->data)[i] = ((float*)a->data)[i] - ((float*)b->data)[i];
+            }
+            break;
+        case TENSOR_UINT8:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint8_t*)c->data)[i] = ((uint8_t*)a->data)[i] - ((uint8_t*)b->data)[i];
+            }
+            break;
+        case TENSOR_UINT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint32_t*)c->data)[i] = ((uint32_t*)a->data)[i] - ((uint32_t*)b->data)[i];
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            tensor_free(c);
+            return NULL;
+    }
+
+    return c;
+    
+    fail:
+        tensor_free(c);
+        return NULL;
+}
+
+tensor* tensor_mul(const tensor* a, const tensor* b)
+{
+    if(a == NULL || b == NULL)
+        return NULL;
+
+    if(a->dtype != b->dtype)
+    {
+        fprintf(stderr, "error: dtype mismatch\n");
+        return NULL;
+    }
+
+    if(!tensor_compare_shape(a, b))
+    {
+        fprintf(stderr, "error: shape mismatch\n");
+        return NULL;
+    }
+
+    tensor* c = tensor_create(a->shape, a->ndim, a->dtype);
+    if(c == NULL)
+    {
+        fprintf(stderr, "error: tensor_create returned NULL\n");
+        goto fail;
+    }
+
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((float*)c->data)[i] = ((float*)a->data)[i] * ((float*)b->data)[i];
+            }
+            break;
+        case TENSOR_UINT8:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint8_t*)c->data)[i] = ((uint8_t*)a->data)[i] * ((uint8_t*)b->data)[i];
+            }
+            break;
+        case TENSOR_UINT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint32_t*)c->data)[i] = ((uint32_t*)a->data)[i] * ((uint32_t*)b->data)[i];
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            tensor_free(c);
+            return NULL;
+    }
+
+    return c;
+
+    fail:
+        tensor_free(c);
+        return NULL;
+}
+
+tensor* tensor_div(const tensor* a, const tensor* b)
+{
+    if(a == NULL || b == NULL)
+        return NULL;
+
+    if(a->dtype != b->dtype)
+    {
+        fprintf(stderr, "error: dtype mismatch\n");
+        return NULL;
+    }
+
+    if(!tensor_compare_shape(a, b))
+    {
+        fprintf(stderr, "error: shape mismatch\n");
+        return NULL;
+    }
+
+    tensor* c = tensor_create(a->shape, a->ndim, a->dtype);
+    if(c == NULL)
+    {
+        fprintf(stderr, "error: tensor_create returned NULL\n");
+        goto fail;
+    }
+
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                if(((float*)b->data)[i] == 0.0f)
+                    goto div_by_zero;
+
+                ((float*)c->data)[i] = ((float*)a->data)[i] / ((float*)b->data)[i];
+            }
+            break;
+        case TENSOR_UINT8:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                if(((uint8_t*)b->data)[i] == 0)
+                    goto div_by_zero;
+
+                ((uint8_t*)c->data)[i] = ((uint8_t*)a->data)[i] / ((uint8_t*)b->data)[i];
+            }
+            break;
+        case TENSOR_UINT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                if(((uint32_t*)b->data)[i] == 0)
+                    goto div_by_zero;
+
+                ((uint32_t*)c->data)[i] = ((uint32_t*)a->data)[i] / ((uint32_t*)b->data)[i];
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            tensor_free(c);
+            return NULL;
+    }
+
+    return c;
+
+    div_by_zero:
+        fprintf(stderr, "error: division by zero\n");
+
+    fail:
+        tensor_free(c);
+        return NULL;
+}
+
+tensor* tensor_add_scalar(const tensor* a, void* b)
+{
+    tensor* c = tensor_create(a->shape, a->ndim, a->dtype);
+    if(c == NULL)
+    {
+        fprintf(stderr, "error: tensor_create returned NULL\n");
+        return NULL;
+    }
+
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((float*)c->data)[i] = ((float*)a->data)[i] + *(float*)b;
+            }
+            break;
+        case TENSOR_UINT8:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint8_t*)c->data)[i] = ((uint8_t*)a->data)[i] + *(uint8_t*)b;
+            }
+            break;
+        case TENSOR_UINT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint32_t*)c->data)[i] = ((uint32_t*)a->data)[i] + *(uint32_t*)b;
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            tensor_free(c);
+            return NULL;
+    }
+
+    return c;
+}
+
+tensor* tensor_mul_scalar(const tensor* a, void* b)
+{
+    tensor* c = tensor_create(a->shape, a->ndim, a->dtype);
+    if(c == NULL)
+    {
+        fprintf(stderr, "error: tensor_create returned NULL\n");
+        return NULL;
+    }
+
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((float*)c->data)[i] = ((float*)a->data)[i] * *(float*)b;
+            }
+            break;
+        case TENSOR_UINT8:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint8_t*)c->data)[i] = ((uint8_t*)a->data)[i] * *(uint8_t*)b;
+            }
+            break;
+        case TENSOR_UINT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint32_t*)c->data)[i] = ((uint32_t*)a->data)[i] * *(uint32_t*)b;
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            tensor_free(c);
+            return NULL;
+    }
+
+    return c;
+}
+
+tensor* tensor_div_scalar(const tensor* a, void* b)
+{
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            if(*(float*)b == 0.0f)
+            {
+                fprintf(stderr, "error: cannot divide by zero\n");
+                return NULL;
+            }
+            break;
+        case TENSOR_UINT8:
+            if(*(uint8_t*)b == 0)
+            {
+                fprintf(stderr, "error: cannot divide by zero\n");
+                return NULL;
+            }
+            break;
+        case TENSOR_UINT32:
+            if(*(uint32_t*)b == 0)
+            {
+                fprintf(stderr, "error: cannot divide by zero\n");
+                return NULL;
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            return NULL;
+    }
+
+    tensor* c = tensor_create(a->shape, a->ndim, a->dtype);
+    if(c == NULL)
+    {
+        fprintf(stderr, "error: tensor_create returned NULL\n");
+        return NULL;
+    }
+
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((float*)c->data)[i] = ((float*)a->data)[i] / *(float*)b;
+            }
+            break;
+        case TENSOR_UINT8:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint8_t*)c->data)[i] = ((uint8_t*)a->data)[i] / *(uint8_t*)b;
+            }
+            break;
+        case TENSOR_UINT32:
+            for(size_t i = 0; i < a->size; i++)
+            {
+                ((uint32_t*)c->data)[i] = ((uint32_t*)a->data)[i] / *(uint32_t*)b;
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            tensor_free(c);
+            return NULL;
+    }
+
+    return c;
+}
+
 static void print_rec(const tensor* t, size_t dim, size_t offset, void (*print_dtype)(const void*, size_t))
 {
-    if (dim == t->ndim) {
+    if (dim == t->ndim)
+    {
         print_dtype(t->data, offset);
         return;
     }

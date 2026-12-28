@@ -86,7 +86,24 @@ int tensor_reshape(tensor* t, const size_t* new_shape, size_t new_ndim);
  *
  *  return a copy of @t with dtype TENSOR_FLOAT32. 
  */
-tensor* tensor_to_float32(tensor *t);
+tensor* tensor_to_float32(const tensor *t);
+
+/**
+ *  tensor_compare_shape()
+ *  
+ *  compare the shapes of tensors @a and @b.
+ *  returns 1 if identical, else returns 0.
+ */
+int tensor_compare_shape(const tensor* a, const tensor* b);
+
+tensor* tensor_add(const tensor* a, const tensor* b);
+tensor* tensor_sub(const tensor* a, const tensor* b);
+tensor* tensor_mul(const tensor* a, const tensor* b);
+tensor* tensor_div(const tensor* a, const tensor* b);
+
+tensor* tensor_add_scalar(const tensor* a, void* b);
+tensor* tensor_mul_scalar(const tensor* a, void* b);
+tensor* tensor_div_scalar(const tensor* a, void* b);
 
 /**
  *  tensor_info()
