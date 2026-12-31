@@ -612,6 +612,66 @@ tensor* tensor_div_scalar(const tensor* a, void* b)
     return c;
 }
 
+tensor* tensor_matmul(tensor* a, tensor* b)
+{
+    if(a == NULL || b == NULL)
+    {
+        return NULL;
+    }
+
+    if(a->dtype != b->dtype)
+    {
+        fprintf(stderr, "error: dtype mismatch\n");
+        return NULL;
+    }
+
+    if(a->ndim != 2 || b->ndim != 2)
+    {
+        fprintf(stderr, "error: incorrect number of dimensions for tensor_matmul\n");
+        return NULL;
+    }
+
+    if(a->shape[1] != b->shape[0])
+    {
+        fprintf(stderr, "error: incorrect shape for tensor_matmul\n");
+        return NULL;
+    }
+
+    size_t shape[2] = {a->shape[0], b->shape[1]};
+    tensor* c = tensor_create(shape, 2, a->dtype);
+    if(c == NULL)
+    {
+        fprintf(stderr, "error: tensor_create returned NULL\n");
+        return NULL;
+    }
+
+    tensor_fill(c, &(float){0.0f});
+
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            for(size_t i = 0; i < a->shape[0]; i++)
+            {
+                for(size_t j = 0; j < b->shape[1]; j++)
+                {
+                    for(size_t k = 0; k < a->shape[1]; k++)
+                    {
+                        float a1 = ((float*)a->data)[(i * a->shape[1]) + k];
+                        float b1 = ((float*)b->data)[(k * b->shape[1]) + j];
+                        ((float*)c->data)[(i * b->shape[1]) + j] += a1 * b1;
+                    }
+                }
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            tensor_free(c);
+            return NULL;
+    }
+
+    return c;
+}
+
 static void print_rec(const tensor* t, size_t dim, size_t offset, void (*print_dtype)(const void*, size_t))
 {
     if (dim == t->ndim)
