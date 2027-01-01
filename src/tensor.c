@@ -672,6 +672,47 @@ tensor* tensor_matmul(tensor* a, tensor* b)
     return c;
 }
 
+tensor* tensor_transpose(tensor* a)
+{
+    if(a == NULL)
+    {
+        return NULL;
+    }
+
+    if(a->ndim != 2)
+    {
+        fprintf(stderr, "error: incorrect number of dimensions for tensor_transpose\n");
+        return NULL;
+    }
+
+    size_t shape[2] = {a->shape[1], a->shape[0]};
+    tensor* a_T = tensor_create(shape, 2, a->dtype);
+    if(a_T == NULL)
+    {
+        fprintf(stderr, "error: tensor_create returned NULL\n");
+        return NULL;
+    }
+
+    switch(a->dtype)
+    {
+        case TENSOR_FLOAT32:
+            for(size_t i = 0; i < a->shape[0]; i++)
+            {
+                for(size_t j = 0; j < a->shape[1]; j++)
+                {
+                    ((float*)a_T->data)[(j * a_T->shape[1]) + i] = ((float*)a->data)[(i * a->shape[1] + j)];
+                }
+            }
+            break;
+        default:
+            fprintf(stderr, "error: undefined dtype\n");
+            tensor_free(a_T);
+            return NULL;
+    }
+
+    return a_T;
+}
+
 static void print_rec(const tensor* t, size_t dim, size_t offset, void (*print_dtype)(const void*, size_t))
 {
     if (dim == t->ndim)

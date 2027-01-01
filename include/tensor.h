@@ -107,6 +107,8 @@ tensor* tensor_div_scalar(const tensor* a, void* b);
 
 tensor* tensor_matmul(tensor* a, tensor* b);
 
+tensor* tensor_transpose(tensor* a);
+
 /**
  *  tensor_info()
  *

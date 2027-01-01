@@ -2,6 +2,7 @@
 
 #include "tensor.h"
 #include "mnist.h"
+#include "activations.h"
 #include <inttypes.h>
 
 int main(int argc, char** argv)
@@ -34,8 +35,8 @@ int main(int argc, char** argv)
 	{
 		((float*)a->data)[i] = a1[i];
 	}
-	
-	float b1[6] = {5, 2, 1, 4, 3, 7};
+
+	float b1[6] = {-5, -2, -1, 4, 3, 7};
 	size_t b1_size[2] = {3, 2};
 	tensor* b = tensor_create(b1_size, 2, TENSOR_FLOAT32);
 	for(size_t i = 0; i < 6; i++)
@@ -52,10 +53,18 @@ int main(int argc, char** argv)
 	tensor_info(c);
 	tensor_print(c);
 
+	tensor* d = tensor_transpose(c);
+	tensor_print(d);
+    
+    tensor* e = activation_relu(c);
+    
+    tensor_print(e);
+
 	tensor_free(a);
 	tensor_free(b);
 	tensor_free(c);
+    tensor_free(d);
+    tensor_free(e);
 	
-
 	return 0;
 }

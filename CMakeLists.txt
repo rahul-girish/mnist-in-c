@@ -44,10 +44,22 @@ target_include_directories(mnist
         include
 )
 
+add_library(activations
+    src/activations.c
+)
+
+target_compile_features(activations PUBLIC c_std_99)
+
+target_include_directories(activations
+    PUBLIC
+        include
+)
+
 target_link_libraries(main
     PRIVATE
         tensor
         mnist
+        activations
 )
 
 target_link_libraries(tensor
@@ -60,7 +72,12 @@ target_link_libraries(mnist
         tensor
 )
 
-foreach(target tensor print_dtypes main)
+target_link_libraries(activations
+    PRIVATE
+        tensor
+)
+
+foreach(target activations mnist tensor print_dtypes main)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /WX)
     else()
